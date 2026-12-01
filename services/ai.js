@@ -67,7 +67,7 @@ Seja direto, técnico e objetivo. Máximo 400 palavras no total.`;
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: 'anthropic/claude-haiku-4-5',
+      model: 'anthropic/claude-haiku-4.5',
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 900
     })
