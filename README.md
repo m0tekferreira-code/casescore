@@ -184,7 +184,7 @@ ALLOWED_ORIGINS=    # Origem(ns) permitida(s) no CORS, separadas por vírgula
 PORT=4200           # Porta do servidor (padrão: 4200)
 ```
 
-> Obtenha sua chave em [openrouter.ai/keys](https://openrouter.ai/keys). Os modelos usados são `typesafe/jev-1.14` e `anthropic/claude-haiku-4-5`.
+> Obtenha sua chave em [openrouter.ai/keys](https://openrouter.ai/keys). Os modelos usados são `typesafe/jev-1.14` e `anthropic/claude-haiku-4.5`.
 
 ---
 
