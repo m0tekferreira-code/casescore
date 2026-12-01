@@ -1,0 +1,188 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseScore — Análise do Caso</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<!-- Visível apenas na impressão -->
+<div class="print-header" style="display:none">
+  <div class="ph-logo">Case<span>Score</span></div>
+  <div class="ph-meta">
+    <div class="ph-titulo" id="ph-titulo"></div>
+    <div class="ph-data" id="ph-data"></div>
+  </div>
+</div>
+<div class="print-footer" style="display:none" id="print-footer">
+  Gerado por CaseScore · casescore.waluthmkt.com.br · Documento confidencial
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Case<span>Score</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="/dashboard"><span class="icon">&#x229E;</span><span>Dashboard</span></a>
+      <a class="nav-item" href="/novo-caso"><span class="icon">&#xFF0B;</span><span>Novo Caso</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="name" id="user-name">&#8212;</div>
+        <div class="email" id="user-email">&#8212;</div>
+      </div>
+      <button class="btn-logout" onclick="logout()"><span>&#x1F6AA;</span><span>Sair</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="header">
+      <div>
+        <a href="/dashboard" style="font-size:13px;color:#64748b;text-decoration:none">&#x2190; Voltar ao dashboard</a>
+        <h2 style="margin-top:4px" id="page-title">Análise do Caso</h2>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="window.print()" style="width:auto">&#x1F5A8;&#xFE0F; Imprimir</button>
+        <button class="btn btn-danger" onclick="deletar()" style="width:auto">&#x1F5D1;&#xFE0F; Excluir</button>
+      </div>
+    </div>
+
+    <div class="content" id="case-content">
+      <div style="text-align:center;padding:60px;color:#64748b">Carregando...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('cs_token');
+  if (!token) location.href = '/';
+
+  const user = JSON.parse(localStorage.getItem('cs_user') || '{}');
+  document.getElementById('user-name').textContent = user.nome || '—';
+  document.getElementById('user-email').textContent = user.email || '—';
+
+  const id = location.pathname.split('/').pop();
+
+  const AREAS = { trabalhista:'Trabalhista', consumidor:'Consumidor', civel:'Cível', criminal:'Criminal', tributario:'Tributário', familia:'Família', imobiliario:'Imobiliário' };
+  const RECS = { aceitar:'✅ Aceitar o caso', recusar:'❌ Recusar o caso', negociar_acordo:'🤝 Negociar acordo', solicitar_documentos:'📄 Solicitar documentos', indicar_especialista:'👤 Indicar especialista' };
+  const COMP = { baixa:'Baixa', media:'Média', alta:'Alta' };
+  const URG = { normal:'Normal', urgente:'⚠️ Urgente', critico:'🚨 Crítico' };
+
+  function probColor(p) {
+    if (p >= 60) return '#059669';
+    if (p >= 35) return '#d97706';
+    return '#dc2626';
+  }
+
+  function mdToHtml(md) {
+    return md
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^### (.+)$/gm, '<h3 style="font-size:14px;font-weight:600;margin:12px 0 6px">$1</h3>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>\n?)+/g, s => `<ul>${s}</ul>`)
+      .replace(/\n\n/g, '</p><p>')
+      .trim();
+  }
+
+  async function loadCase() {
+    const res = await fetch(`/api/cases/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) { location.href = '/dashboard'; return; }
+    const c = await res.json();
+    render(c);
+  }
+
+  function render(c) {
+    const titulo = c.cliente ? `${c.cliente}${c.parte_contraria ? ` vs. ${c.parte_contraria}` : ''}` : `Caso #${c.id}`;
+    document.getElementById('page-title').textContent = titulo;
+    document.title = `CaseScore — ${titulo}`;
+    document.getElementById('ph-titulo').textContent = titulo;
+    document.getElementById('ph-data').textContent = `Analisado em ${new Date(c.criado_em).toLocaleString('pt-BR')}`;
+
+    document.getElementById('case-content').innerHTML = `
+      <div class="report-hero ${c.recomendacao || 'solicitar_documentos'}">
+        <div>
+          <div class="hero-rec">Recomendação</div>
+          <div class="hero-title">${RECS[c.recomendacao] || '—'}</div>
+          <div style="margin-top:12px;opacity:0.85;font-size:14px">
+            ${AREAS[c.area] || '—'} · ${COMP[c.complexidade] || '—'} complexidade · ${URG[c.urgencia] || '—'}
+          </div>
+          ${c.honorarios_viaveis ? '<div style="margin-top:8px;font-size:13px;opacity:0.8">💰 Honorários contingenciais viáveis</div>' : '<div style="margin-top:8px;font-size:13px;opacity:0.8">⚠️ Honorários contingenciais não recomendados</div>'}
+        </div>
+        <div class="hero-right">
+          <div class="hero-prob" style="color:rgba(255,255,255,0.95)">${c.probabilidade || 0}%</div>
+          <div class="hero-prob-label">probabilidade de êxito</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="m-label">Área do Direito</div>
+          <div class="m-value">${AREAS[c.area] || '—'}</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Complexidade</div>
+          <div class="m-value">${COMP[c.complexidade] || '—'}</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Urgência</div>
+          <div class="m-value">${URG[c.urgencia] || '—'}</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-size:14px;font-weight:600">Probabilidade de Êxito</span>
+          <span style="font-size:24px;font-weight:700;color:${probColor(c.probabilidade || 0)}">${c.probabilidade || 0}%</span>
+        </div>
+        <div class="bar-track" style="height:12px;border-radius:8px">
+          <div class="bar-fill ${(c.probabilidade||0) >= 60 ? 'high' : (c.probabilidade||0) >= 35 ? 'mid' : 'low'}" style="width:${c.probabilidade||0}%;height:100%;border-radius:8px"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#94a3b8">
+          <span>Sem chance</span><span>Incerto</span><span>Muito provável</span>
+        </div>
+      </div>
+
+      ${c.analise_completa ? `
+      <div class="analysis-card" style="margin-bottom:24px">
+        <h3>📋 Parecer Jurídico</h3>
+        <div class="analysis-body">${mdToHtml(c.analise_completa)}</div>
+      </div>` : ''}
+
+      <div class="card">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:16px">📝 Relato Original</h3>
+        <p style="font-size:14px;line-height:1.8;color:#475569;white-space:pre-wrap">${c.descricao}</p>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#94a3b8">
+          Analisado em ${new Date(c.criado_em).toLocaleString('pt-BR')}
+        </div>
+      </div>
+    `;
+  }
+
+  async function deletar() {
+    if (!confirm('Excluir este caso permanentemente?')) return;
+    const res = await fetch(`/api/cases/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) location.href = '/dashboard';
+  }
+
+  function logout() {
+    localStorage.removeItem('cs_token');
+    localStorage.removeItem('cs_user');
+    location.href = '/';
+  }
+
+  loadCase();
+</script>
+
+<nav class="mobile-nav">
+  <a href="/dashboard" class="mn-item" id="mn-dash">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Dashboard</span>
+  </a>
+  <a href="/novo-caso" class="mn-item mn-cta" id="mn-novo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Novo Caso</span>
+  </a>
+</nav>
+</body>
+</html>

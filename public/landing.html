@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseScore — Triagem inteligente de casos jurídicos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --navy:#0f172a; --blue:#2563eb; --blue-light:#3b82f6; --green:#059669; --red:#dc2626; --gray:#64748b; --gray-light:#f1f5f9; --border:#e2e8f0; --text:#0f172a; --text2:#475569; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; color: var(--text); background: #fff; -webkit-font-smoothing: antialiased; }
+
+    nav { position:sticky; top:0; z-index:100; background:rgba(255,255,255,0.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:0 5%; height:64px; display:flex; align-items:center; justify-content:space-between; }
+    .nav-logo { font-size:20px; font-weight:700; color:var(--navy); text-decoration:none; }
+    .nav-logo span { color:var(--blue); }
+    .nav-links { display:flex; align-items:center; gap:8px; }
+    .btn-nav-login { padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; color:var(--gray); text-decoration:none; transition:color 0.2s; }
+    .btn-nav-login:hover { color:var(--navy); }
+    .btn-nav-cta { padding:9px 20px; border-radius:8px; font-size:14px; font-weight:600; background:var(--blue); color:#fff; text-decoration:none; transition:background 0.2s; }
+    .btn-nav-cta:hover { background:#1d4ed8; }
+
+    section { padding:96px 5%; }
+    .container { max-width:1040px; margin:0 auto; }
+    .tag { display:inline-flex; align-items:center; gap:6px; background:#eff6ff; color:var(--blue); border:1px solid #bfdbfe; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; letter-spacing:0.3px; text-transform:uppercase; margin-bottom:20px; }
+
+    .hero { padding:120px 5% 80px; text-align:center; }
+    .hero h1 { font-size:clamp(36px,5vw,60px); font-weight:800; line-height:1.1; letter-spacing:-1.5px; color:var(--navy); max-width:800px; margin:0 auto 20px; }
+    .hero h1 em { font-style:normal; color:var(--blue); }
+    .hero p { font-size:18px; color:var(--text2); max-width:560px; margin:0 auto 36px; line-height:1.7; }
+    .hero-cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    .btn-primary { padding:14px 28px; background:var(--blue); color:#fff; border-radius:10px; font-size:15px; font-weight:600; text-decoration:none; transition:all 0.2s; display:inline-flex; align-items:center; gap:8px; }
+    .btn-primary:hover { background:#1d4ed8; transform:translateY(-1px); box-shadow:0 8px 20px rgba(37,99,235,0.3); }
+    .btn-secondary { padding:14px 28px; background:transparent; color:var(--navy); border-radius:10px; font-size:15px; font-weight:600; text-decoration:none; border:1.5px solid var(--border); transition:all 0.2s; display:inline-flex; align-items:center; gap:8px; }
+    .btn-secondary:hover { border-color:var(--navy); background:var(--gray-light); }
+    .hero-note { margin-top:16px; font-size:13px; color:#94a3b8; }
+
+    .problem { background:#fafafa; }
+    .section-label { font-size:12px; font-weight:700; color:var(--red); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+    .section-title { font-size:clamp(28px,3vw,40px); font-weight:800; letter-spacing:-1px; line-height:1.2; margin-bottom:16px; }
+    .section-sub { font-size:17px; color:var(--text2); line-height:1.7; max-width:540px; }
+    .problem-grid { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; margin-top:56px; }
+    .pain-list { display:flex; flex-direction:column; gap:20px; }
+    .pain-item { display:flex; gap:16px; align-items:flex-start; }
+    .pain-icon { width:40px; height:40px; border-radius:10px; background:#fee2e2; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+    .pain-item h4 { font-size:15px; font-weight:600; margin-bottom:4px; }
+    .pain-item p { font-size:14px; color:var(--text2); line-height:1.6; }
+    .pain-quote { background:#fff; border:1px solid var(--border); border-radius:16px; padding:32px; box-shadow:0 4px 24px rgba(0,0,0,0.06); }
+    .pain-quote blockquote { font-size:18px; line-height:1.7; color:var(--navy); font-style:italic; margin-bottom:16px; }
+    .pain-quote cite { font-size:13px; color:var(--gray); font-style:normal; display:flex; align-items:center; gap:8px; }
+    .cite-dot { width:8px; height:8px; border-radius:50%; background:var(--gray); }
+
+    .solution-grid { display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center; }
+    .section-label.green { color:var(--green); }
+    .steps { display:flex; flex-direction:column; gap:0; margin-top:32px; }
+    .step { display:flex; gap:20px; padding-bottom:32px; position:relative; }
+    .step:not(:last-child)::before { content:''; position:absolute; left:17px; top:40px; width:2px; height:calc(100% - 16px); background:var(--border); }
+    .step-num { width:36px; height:36px; border-radius:50%; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex-shrink:0; position:relative; z-index:1; }
+    .step h4 { font-size:15px; font-weight:600; margin-bottom:4px; padding-top:7px; }
+    .step p { font-size:14px; color:var(--text2); line-height:1.6; }
+
+    .mock-report { background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.1); }
+    .mock-hero-bar { background:linear-gradient(135deg,#059669,#10b981); padding:20px 24px; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+    .mock-hero-bar .rec { font-size:11px; opacity:0.8; }
+    .mock-hero-bar .title { font-size:18px; font-weight:700; }
+    .mock-hero-bar .prob { font-size:32px; font-weight:800; text-align:right; line-height:1; }
+    .mock-hero-bar .prob-label { font-size:11px; opacity:0.8; }
+    .mock-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border); }
+    .mock-metric { background:#fff; padding:14px 16px; }
+    .mock-metric .ml { font-size:10px; color:var(--gray); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+    .mock-metric .mv { font-size:14px; font-weight:600; }
+    .mock-body { padding:20px 24px; }
+    .mock-section-title { font-size:11px; font-weight:700; color:var(--gray); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+    .mock-line { height:10px; background:#f1f5f9; border-radius:4px; margin-bottom:6px; }
+    .mock-line.short { width:70%; }
+    .mock-line.shorter { width:50%; }
+    .mock-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; background:#d1fae5; color:#065f46; margin-top:8px; }
+
+    .how { background:var(--navy); color:#fff; }
+    .how .section-title { color:#fff; }
+    .how .section-sub { color:rgba(255,255,255,0.6); }
+    .how-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; background:rgba(255,255,255,0.08); border-radius:16px; overflow:hidden; margin-top:56px; }
+    .how-item { padding:36px 32px; background:rgba(255,255,255,0.03); }
+    .how-num { font-size:48px; font-weight:800; color:rgba(255,255,255,0.1); line-height:1; margin-bottom:16px; }
+    .how-item h4 { font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; }
+    .how-item p { font-size:14px; color:rgba(255,255,255,0.55); line-height:1.7; }
+    .how-highlight { color:var(--blue-light); font-weight:600; }
+
+    .pricing-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:56px; }
+    .plan-card { border:1.5px solid var(--border); border-radius:16px; padding:28px; position:relative; }
+    .plan-card.featured { border-color:var(--blue); background:#eff6ff; }
+    .plan-badge { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:var(--blue); color:#fff; font-size:11px; font-weight:700; padding:4px 14px; border-radius:20px; white-space:nowrap; }
+    .plan-name { font-size:13px; font-weight:700; color:var(--gray); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:12px; }
+    .plan-price { font-size:36px; font-weight:800; color:var(--navy); line-height:1; }
+    .plan-price span { font-size:15px; font-weight:400; color:var(--gray); }
+    .plan-desc { font-size:13px; color:var(--text2); margin:10px 0 20px; line-height:1.5; }
+    .plan-features { list-style:none; display:flex; flex-direction:column; gap:10px; margin-bottom:24px; }
+    .plan-features li { font-size:13px; color:var(--text2); display:flex; gap:8px; align-items:flex-start; }
+    .plan-features li::before { content:'✓'; color:var(--green); font-weight:700; flex-shrink:0; margin-top:1px; }
+    .plan-cta { display:block; text-align:center; padding:11px; border-radius:8px; font-size:14px; font-weight:600; text-decoration:none; transition:all 0.2s; border:1.5px solid var(--blue); color:var(--blue); }
+    .plan-card.featured .plan-cta { background:var(--blue); color:#fff; border-color:var(--blue); }
+    .plan-cta:hover { background:var(--blue); color:#fff; }
+
+    .cta-final { background:linear-gradient(135deg,#1e3a5f,var(--blue)); text-align:center; color:#fff; }
+    .cta-final h2 { font-size:clamp(28px,3vw,44px); font-weight:800; letter-spacing:-1px; margin-bottom:16px; }
+    .cta-final p { font-size:17px; color:rgba(255,255,255,0.75); margin-bottom:36px; }
+    .btn-white { padding:14px 32px; background:#fff; color:var(--blue); border-radius:10px; font-size:15px; font-weight:700; text-decoration:none; display:inline-block; transition:all 0.2s; }
+    .btn-white:hover { background:#f0f9ff; transform:translateY(-1px); box-shadow:0 8px 20px rgba(0,0,0,0.2); }
+    .cta-note { margin-top:14px; font-size:13px; color:rgba(255,255,255,0.5); }
+
+    footer { padding:32px 5%; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    footer .logo { font-size:16px; font-weight:700; color:var(--navy); }
+    footer .logo span { color:var(--blue); }
+    footer p { font-size:13px; color:#94a3b8; }
+
+    @media (max-width: 768px) {
+      section { padding:64px 6%; }
+      .hero { padding:80px 6% 60px; }
+      .problem-grid, .solution-grid { grid-template-columns:1fr; }
+      .how-grid { grid-template-columns:1fr; }
+      .pricing-grid { grid-template-columns:1fr; max-width:400px; margin-left:auto; margin-right:auto; }
+      .pain-quote { display:none; }
+      footer { flex-direction:column; gap:8px; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">Case<span>Score</span></a>
+  <div class="nav-links">
+    <a href="/entrar" class="btn-nav-login">Entrar</a>
+    <a href="/entrar" class="btn-nav-cta">Criar conta grátis</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="tag">&#x2696;&#xFE0F; Para escritórios de advocacia</div>
+  <h1>Você gasta 40 minutos avaliando casos que <em>não valem a pena.</em></h1>
+  <p>CaseScore analisa o relato do cliente e te diz em 15 segundos se o caso tem mérito — com probabilidade, urgência e parecer jurídico completo.</p>
+  <div class="hero-cta">
+    <a href="/entrar" class="btn-primary">&#x2192; Analisar meu primeiro caso grátis</a>
+    <a href="#como-funciona" class="btn-secondary">Ver como funciona</a>
+  </div>
+  <p class="hero-note">Sem cartão de crédito · Resultado em 15 segundos</p>
+</section>
+
+<section class="problem">
+  <div class="container">
+    <div class="section-label">O problema</div>
+    <h2 class="section-title">Triagem manual é cara e inconsistente.</h2>
+    <p class="section-sub">Escritórios recebem dezenas de consultas por semana. Avaliar cada uma manualmente custa tempo valioso — e ainda assim, as decisões variam de advogado para advogado.</p>
+
+    <div class="problem-grid">
+      <div class="pain-list">
+        <div class="pain-item">
+          <div class="pain-icon">&#x23F1;&#xFE0F;</div>
+          <div>
+            <h4>Horas perdidas por semana</h4>
+            <p>Um advogado sênior gasta em média 30–40 minutos por consulta só para decidir se aceita ou não. Em 10 consultas por semana, são 6 horas desperdiçadas.</p>
+          </div>
+        </div>
+        <div class="pain-item">
+          <div class="pain-icon">&#x274C;</div>
+          <div>
+            <h4>Casos ruins que entram, bons que saem</h4>
+            <p>Sem um critério claro, casos sem base jurídica são aceitos por entusiasmo — e casos sólidos são recusados por falta de atenção no momento da triagem.</p>
+          </div>
+        </div>
+        <div class="pain-item">
+          <div class="pain-icon">&#x1F4EB;</div>
+          <div>
+            <h4>Cliente esperando, você sem resposta</h4>
+            <p>Quanto mais tempo leva a triagem, mais o cliente fica ansioso. Muitos desistem ou procuram outro escritório antes de ter uma resposta.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pain-quote">
+        <blockquote>"Toda semana leio relatos de 15, 20 clientes. A maioria não tem base — mas eu só descubro depois de ler tudo com atenção. É tempo que eu poderia estar usando em quem já é cliente."</blockquote>
+        <cite><span class="cite-dot"></span> Advogada trabalhista, 8 anos de experiência</cite>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <div class="solution-grid">
+      <div class="mock-report">
+        <div class="mock-hero-bar">
+          <div>
+            <div class="rec">Recomendação</div>
+            <div class="title">&#x2705; Aceitar o caso</div>
+            <div style="font-size:12px;opacity:0.8;margin-top:6px">Trabalhista · Complexidade baixa · Urgente</div>
+          </div>
+          <div style="text-align:right">
+            <div class="prob">88%</div>
+            <div class="prob-label">probabilidade de êxito</div>
+          </div>
+        </div>
+        <div class="mock-metrics">
+          <div class="mock-metric"><div class="ml">Área</div><div class="mv">Trabalhista</div></div>
+          <div class="mock-metric"><div class="ml">Complexidade</div><div class="mv">Baixa</div></div>
+          <div class="mock-metric"><div class="ml">Urgência</div><div class="mv">&#x26A0;&#xFE0F; Urgente</div></div>
+        </div>
+        <div class="mock-body">
+          <div class="mock-section-title">Parecer jurídico</div>
+          <div class="mock-line"></div>
+          <div class="mock-line"></div>
+          <div class="mock-line short"></div>
+          <div style="margin-top:16px" class="mock-section-title">Pontos fortes</div>
+          <div class="mock-line"></div>
+          <div class="mock-line short"></div>
+          <div style="margin-top:16px" class="mock-section-title">Base legal</div>
+          <div class="mock-line"></div>
+          <div class="mock-line shorter"></div>
+          <div class="mock-badge">&#x1F4B0; Honorários contingenciais viáveis</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label green">A solução</div>
+        <h2 class="section-title">Do relato ao parecer em 15 segundos.</h2>
+        <p class="section-sub" style="margin-bottom:0">Cole o que o cliente te enviou. O CaseScore faz o resto.</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div>
+              <h4>Cole o relato do cliente</h4>
+              <p>Pode ser qualquer texto — e-mail, mensagem de WhatsApp, formulário do site. Quanto mais detalhado, melhor a análise.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div>
+              <h4>A IA analisa em 15 segundos</h4>
+              <p>Usamos JEV para classificar área, probabilidade e urgência — e IA jurídica para gerar o parecer com pontos fortes, riscos e base legal.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div>
+              <h4>Você decide com informação</h4>
+              <p>Aceitar, recusar, pedir mais documentos ou indicar um especialista. Tudo numa tela, com explicação completa.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="como-funciona">
+  <div class="container">
+    <div class="section-label" style="color:#60a5fa">Como funciona</div>
+    <h2 class="section-title">Tecnologia que trabalha por você.</h2>
+    <p class="section-sub">Por baixo do CaseScore, duas IAs trabalham em conjunto para dar uma análise que seria impossível em 15 segundos de forma manual.</p>
+
+    <div class="how-grid">
+      <div class="how-item">
+        <div class="how-num">01</div>
+        <h4>JEV classifica a decisão</h4>
+        <p>O <span class="how-highlight">JEV</span> é um modelo de IA especializado em tomar decisões estruturadas — não gera texto, apenas classifica: área do direito, probabilidade de êxito, urgência, complexidade e recomendação.</p>
+      </div>
+      <div class="how-item">
+        <div class="how-num">02</div>
+        <h4>IA jurídica escreve o parecer</h4>
+        <p>Com a classificação em mãos, um modelo de linguagem escreve o <span class="how-highlight">parecer completo</span>: resumo do caso, pontos fortes, pontos fracos, legislação aplicável e próximos passos.</p>
+      </div>
+      <div class="how-item">
+        <div class="how-num">03</div>
+        <h4>Você recebe e decide</h4>
+        <p>O relatório fica salvo no histórico do escritório. Você pode <span class="how-highlight">imprimir, compartilhar ou usar como base</span> para a conversa com o cliente — tudo na mesma tela.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="planos">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:8px" class="section-label">Planos</div>
+    <h2 class="section-title" style="text-align:center">Simples e sem surpresas.</h2>
+    <p class="section-sub" style="text-align:center;margin:0 auto">Cancele quando quiser. Sem fidelidade, sem taxas escondidas.</p>
+
+    <div class="pricing-grid">
+      <div class="plan-card">
+        <div class="plan-name">Starter</div>
+        <div class="plan-price">R$ 197 <span>/mês</span></div>
+        <div class="plan-desc">Para advogados autônomos e pequenos escritórios.</div>
+        <ul class="plan-features">
+          <li>30 análises por mês</li>
+          <li>Histórico de casos</li>
+          <li>Exportar como PDF</li>
+          <li>1 usuário</li>
+        </ul>
+        <a href="/entrar" class="plan-cta">Começar grátis</a>
+      </div>
+
+      <div class="plan-card featured">
+        <div class="plan-badge">Mais popular</div>
+        <div class="plan-name">Profissional</div>
+        <div class="plan-price">R$ 397 <span>/mês</span></div>
+        <div class="plan-desc">Para escritórios com volume moderado de consultas.</div>
+        <ul class="plan-features">
+          <li>100 análises por mês</li>
+          <li>Histórico completo</li>
+          <li>Exportar como PDF</li>
+          <li>Até 3 usuários</li>
+          <li>Busca e filtros avançados</li>
+        </ul>
+        <a href="/entrar" class="plan-cta">Começar grátis</a>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-name">Escritório</div>
+        <div class="plan-price">R$ 797 <span>/mês</span></div>
+        <div class="plan-desc">Para escritórios com alto volume de novos casos.</div>
+        <ul class="plan-features">
+          <li>Análises ilimitadas</li>
+          <li>Histórico completo</li>
+          <li>Exportar como PDF</li>
+          <li>Usuários ilimitados</li>
+          <li>Busca e filtros avançados</li>
+          <li>Suporte prioritário</li>
+        </ul>
+        <a href="/entrar" class="plan-cta">Começar grátis</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-final">
+  <div class="container">
+    <h2>Pronto para economizar horas por semana?</h2>
+    <p>Crie sua conta e analise seu primeiro caso agora — sem cartão de crédito.</p>
+    <a href="/entrar" class="btn-white">&#x2192; Criar conta grátis</a>
+    <p class="cta-note">Resultado em 15 segundos · Funciona com qualquer área do direito</p>
+  </div>
+</section>
+
+<footer>
+  <div class="logo">Case<span>Score</span></div>
+  <p>&#xA9; 2026 CaseScore. Todos os direitos reservados.</p>
+</footer>
+
+</body>
+</html>

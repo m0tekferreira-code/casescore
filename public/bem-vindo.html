@@ -1,0 +1,192 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseScore — Bem-vindo!</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .qs-page { min-height:100vh; background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%); display:flex; align-items:center; justify-content:center; padding:24px; }
+    .qs-box { background:#fff; border-radius:20px; width:100%; max-width:680px; overflow:hidden; box-shadow:0 30px 60px rgba(0,0,0,0.3); }
+    .qs-header { background:linear-gradient(135deg,#1e3a5f,#2563eb); padding:36px 40px; color:#fff; text-align:center; }
+    .qs-header .emoji { font-size:48px; margin-bottom:12px; }
+    .qs-header h1 { font-size:26px; font-weight:700; margin-bottom:6px; }
+    .qs-header p { font-size:15px; opacity:0.85; }
+    .qs-steps { display:flex; padding:20px 40px; background:#f8fafc; border-bottom:1px solid #e2e8f0; gap:0; }
+    .qs-step { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; position:relative; }
+    .qs-step:not(:last-child)::after { content:''; position:absolute; top:14px; left:60%; width:80%; height:2px; background:#e2e8f0; }
+    .qs-step.done:not(:last-child)::after { background:#059669; }
+    .step-dot { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; z-index:1; }
+    .qs-step.done .step-dot { background:#059669; color:#fff; }
+    .qs-step.active .step-dot { background:#2563eb; color:#fff; }
+    .qs-step.pending .step-dot { background:#e2e8f0; color:#94a3b8; }
+    .step-label { font-size:11px; font-weight:500; color:#64748b; text-align:center; }
+    .qs-step.done .step-label { color:#059669; }
+    .qs-step.active .step-label { color:#2563eb; }
+    .qs-body { padding:32px 40px; }
+    .qs-body h2 { font-size:17px; font-weight:600; margin-bottom:6px; }
+    .qs-body .sub { font-size:13px; color:#64748b; margin-bottom:24px; }
+    .scenario-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px; }
+    .scenario-card { border:2px solid #e2e8f0; border-radius:12px; padding:16px 12px; cursor:pointer; transition:all 0.2s; text-align:center; }
+    .scenario-card:hover { border-color:#93c5fd; background:#eff6ff; }
+    .scenario-card.selected { border-color:#2563eb; background:#eff6ff; }
+    .scenario-card .sc-icon { font-size:28px; margin-bottom:8px; }
+    .scenario-card .sc-title { font-size:13px; font-weight:600; color:#1e293b; }
+    .scenario-card .sc-desc { font-size:11px; color:#64748b; margin-top:3px; }
+    .case-preview { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:16px; margin-bottom:20px; font-size:13px; color:#475569; line-height:1.6; max-height:120px; overflow:hidden; position:relative; }
+    .case-preview::after { content:''; position:absolute; bottom:0; left:0; right:0; height:40px; background:linear-gradient(transparent,#f8fafc); }
+    .qs-footer { padding:0 40px 32px; display:flex; flex-direction:column; gap:12px; }
+    .btn-qs { display:flex; align-items:center; justify-content:center; gap:10px; padding:14px 24px; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; border:none; transition:all 0.2s; }
+    .btn-qs-primary { background:#2563eb; color:#fff; }
+    .btn-qs-primary:hover { background:#1d4ed8; }
+    .btn-qs-primary:disabled { opacity:0.6; cursor:not-allowed; }
+    .btn-qs-skip { background:none; color:#94a3b8; font-size:13px; text-decoration:underline; }
+    .btn-qs-skip:hover { color:#64748b; }
+    .features { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:28px; }
+    .feat { display:flex; flex-direction:column; gap:4px; }
+    .feat .f-icon { font-size:20px; }
+    .feat .f-title { font-size:12px; font-weight:600; color:#1e293b; }
+    .feat .f-desc { font-size:11px; color:#64748b; }
+  </style>
+</head>
+<body>
+<div class="loading-overlay hidden" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Analisando seu primeiro caso...</div>
+  <div class="loading-sub">Isso leva cerca de 15 segundos</div>
+</div>
+
+<div class="qs-page">
+  <div class="qs-box">
+    <div class="qs-header">
+      <div class="emoji">&#x2696;&#xFE0F;</div>
+      <h1>Bem-vindo ao CaseScore, <span id="nome-usuario">advogado</span>!</h1>
+      <p>Você está a 1 passo de ver a análise inteligente funcionando.</p>
+    </div>
+
+    <div class="qs-steps">
+      <div class="qs-step done">
+        <div class="step-dot">&#x2713;</div>
+        <div class="step-label">Conta criada</div>
+      </div>
+      <div class="qs-step active">
+        <div class="step-dot">2</div>
+        <div class="step-label">Escolha um caso</div>
+      </div>
+      <div class="qs-step pending">
+        <div class="step-dot">3</div>
+        <div class="step-label">Veja o resultado</div>
+      </div>
+    </div>
+
+    <div class="qs-body">
+      <h2>Escolha um caso de exemplo para analisar</h2>
+      <p class="sub">Veja como o CaseScore funciona na prática — em 15 segundos você tem o parecer completo.</p>
+
+      <div class="scenario-grid">
+        <div class="scenario-card selected" onclick="selectScenario('trabalhista')">
+          <div class="sc-icon">&#x1F477;</div>
+          <div class="sc-title">Trabalhista</div>
+          <div class="sc-desc">Verbas rescisórias não pagas</div>
+        </div>
+        <div class="scenario-card" onclick="selectScenario('consumidor')">
+          <div class="sc-icon">&#x1F6D2;</div>
+          <div class="sc-title">Consumidor</div>
+          <div class="sc-desc">Produto entregue com defeito</div>
+        </div>
+        <div class="scenario-card" onclick="selectScenario('civel')">
+          <div class="sc-icon">&#x1F4C4;</div>
+          <div class="sc-title">Cível</div>
+          <div class="sc-desc">Contrato descumprido</div>
+        </div>
+      </div>
+
+      <div class="case-preview" id="case-preview">
+        Trabalhei na empresa por 2 anos com carteira assinada como auxiliar administrativo. Fui demitido sem justa causa na semana passada. Assinei a rescisão mas a empresa não pagou nada até agora — saldo de salário de 18 dias, aviso prévio indenizado, férias proporcionais com 1/3, 13º proporcional e o FGTS com a multa de 40%. Tenho todos os holerites, o contrato de trabalho assinado e prints de e-mails do RH confirmando a demissão. O total seria em torno de R$ 12.000.
+      </div>
+
+      <div class="features">
+        <div class="feat"><div class="f-icon">&#x1F916;</div><div class="f-title">JEV classifica</div><div class="f-desc">Área, probabilidade, urgência</div></div>
+        <div class="feat"><div class="f-icon">&#x2696;&#xFE0F;</div><div class="f-title">IA analisa</div><div class="f-desc">Pontos fortes, riscos, base legal</div></div>
+        <div class="feat"><div class="f-icon">&#x1F4CB;</div><div class="f-title">Parecer em segundos</div><div class="f-desc">Aceitar, recusar ou negociar</div></div>
+      </div>
+    </div>
+
+    <div class="qs-footer">
+      <button class="btn-qs btn-qs-primary" onclick="analisarExemplo()" id="btn-analisar">
+        &#x1F50D; Analisar caso de exemplo agora
+      </button>
+      <button class="btn-qs btn-qs-skip" onclick="location.href='/dashboard'">
+        Pular e ir para o dashboard vazio
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('cs_token');
+  if (!token) location.href = '/';
+
+  const user = JSON.parse(localStorage.getItem('cs_user') || '{}');
+  const primeiroNome = (user.nome || 'advogado').split(' ')[0];
+  document.getElementById('nome-usuario').textContent = primeiroNome;
+
+  const CENARIOS = {
+    trabalhista: {
+      cliente: 'Carlos Mendes',
+      parte_contraria: 'Distribuidora Norte Ltda.',
+      descricao: 'Trabalhei na empresa por 2 anos com carteira assinada como auxiliar administrativo. Fui demitido sem justa causa na semana passada. Assinei a rescisão mas a empresa não pagou nada até agora — saldo de salário de 18 dias, aviso prévio indenizado, férias proporcionais com 1/3, 13º proporcional e o FGTS com a multa de 40%. Tenho todos os holerites, o contrato de trabalho assinado e prints de e-mails do RH confirmando a demissão. O total seria em torno de R$ 12.000.',
+      preview: 'Trabalhei na empresa por 2 anos com carteira assinada como auxiliar administrativo. Fui demitido sem justa causa na semana passada. Assinei a rescisão mas a empresa não pagou nada até agora — saldo de salário de 18 dias, aviso prévio indenizado, férias proporcionais com 1/3, 13º proporcional e o FGTS com a multa de 40%. Tenho todos os holerites, o contrato de trabalho assinado e prints de e-mails do RH confirmando a demissão. O total seria em torno de R$ 12.000.'
+    },
+    consumidor: {
+      cliente: 'Ana Paula Costa',
+      parte_contraria: 'Loja TechMax',
+      descricao: 'Comprei um notebook por R$ 4.500 numa loja online. O produto chegou com a tela trincada e o teclado com duas teclas presas. Abri chamado no SAC no mesmo dia e me pediram para enviar fotos, o que fiz imediatamente. Passaram-se 35 dias sem solução — nem troca, nem reparo, nem reembolso. Tenho nota fiscal, fotos do produto com defeito, e todos os protocolos do SAC por e-mail. Quero reembolso integral e indenização por danos morais.',
+      preview: 'Comprei um notebook por R$ 4.500 numa loja online. O produto chegou com a tela trincada e o teclado com duas teclas presas. Abri chamado no SAC no mesmo dia e me pediram para enviar fotos, o que fiz imediatamente. Passaram-se 35 dias sem solução — nem troca, nem reparo, nem reembolso.'
+    },
+    civel: {
+      cliente: 'Roberto Faria',
+      parte_contraria: 'Construtora Boa Vista',
+      descricao: 'Assinei contrato de prestação de serviços com uma construtora para reforma completa do meu apartamento. O prazo contratual era de 90 dias. Já se passaram 7 meses e a obra está com apenas 40% concluída. Paguei 70% do valor total (R$ 35.000 de R$ 50.000) conforme cronograma. A empresa alega atraso nos materiais mas não apresenta documentos. Tenho o contrato assinado, comprovantes de pagamento e fotos com datas da obra parada. Quero rescisão com devolução dos valores pagos mais multa contratual e danos morais.',
+      preview: 'Assinei contrato de prestação de serviços com uma construtora para reforma completa do meu apartamento. O prazo contratual era de 90 dias. Já se passaram 7 meses e a obra está com apenas 40% concluída. Paguei 70% do valor total (R$ 35.000 de R$ 50.000) conforme cronograma.'
+    }
+  };
+
+  let cenarioAtual = 'trabalhista';
+
+  function selectScenario(tipo) {
+    cenarioAtual = tipo;
+    document.querySelectorAll('.scenario-card').forEach(el => el.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    document.getElementById('case-preview').textContent = CENARIOS[tipo].preview;
+  }
+
+  async function analisarExemplo() {
+    const btn = document.getElementById('btn-analisar');
+    btn.disabled = true;
+    document.getElementById('loading').classList.remove('hidden');
+
+    const cenario = CENARIOS[cenarioAtual];
+    try {
+      const res = await fetch('/api/cases/analisar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(cenario)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert('Erro: ' + data.erro);
+        btn.disabled = false;
+        document.getElementById('loading').classList.add('hidden');
+        return;
+      }
+      location.href = `/caso/${data.id}`;
+    } catch {
+      alert('Erro de conexão. Tente novamente.');
+      btn.disabled = false;
+      document.getElementById('loading').classList.add('hidden');
+    }
+  }
+</script>
+</body>
+</html>

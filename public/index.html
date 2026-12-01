@@ -1,0 +1,124 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseScore — Login</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <h1>Case<span>Score</span></h1>
+      <p>Triagem inteligente de casos jurídicos</p>
+    </div>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="showTab('login')">Entrar</div>
+      <div class="auth-tab" onclick="showTab('register')">Criar conta</div>
+    </div>
+
+    <!-- Login -->
+    <div id="tab-login">
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@escritorio.com.br" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="login-senha" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" onclick="login()">Entrar</button>
+      <div class="error-msg" id="login-erro"></div>
+    </div>
+
+    <!-- Register -->
+    <div id="tab-register" style="display:none">
+      <div class="form-group">
+        <label>Nome do escritório</label>
+        <input type="text" id="reg-nome" placeholder="Escritório Silva & Associados">
+      </div>
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" id="reg-email" placeholder="seu@escritorio.com.br" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="reg-senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary" onclick="register()">Criar conta</button>
+      <div class="error-msg" id="reg-erro"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (localStorage.getItem('cs_token')) location.href = '/dashboard';
+
+  function showTab(tab) {
+    document.getElementById('tab-login').style.display = tab === 'login' ? '' : 'none';
+    document.getElementById('tab-register').style.display = tab === 'register' ? '' : 'none';
+    document.querySelectorAll('.auth-tab').forEach((el, i) => {
+      el.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+    });
+  }
+
+  async function login() {
+    const email = document.getElementById('login-email').value.trim();
+    const senha = document.getElementById('login-senha').value;
+    const erroEl = document.getElementById('login-erro');
+    erroEl.textContent = '';
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, senha })
+      });
+      const data = await res.json();
+      if (!res.ok) return erroEl.textContent = data.erro;
+      localStorage.setItem('cs_token', data.token);
+      localStorage.setItem('cs_user', JSON.stringify(data.escritorio));
+      location.href = '/dashboard';
+    } catch {
+      erroEl.textContent = 'Erro de conexão. Tente novamente.';
+    }
+  }
+
+  async function register() {
+    const nome = document.getElementById('reg-nome').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const senha = document.getElementById('reg-senha').value;
+    const erroEl = document.getElementById('reg-erro');
+    erroEl.textContent = '';
+
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, email, senha })
+      });
+      const data = await res.json();
+      if (!res.ok) return erroEl.textContent = data.erro;
+      if (data.pendente) {
+        erroEl.style.color = '#d97706';
+        return erroEl.textContent = data.mensagem;
+      }
+      localStorage.setItem('cs_token', data.token);
+      localStorage.setItem('cs_user', JSON.stringify(data.escritorio));
+      location.href = '/bem-vindo';
+    } catch {
+      erroEl.textContent = 'Erro de conexão. Tente novamente.';
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (document.getElementById('tab-login').style.display !== 'none') login();
+      else register();
+    }
+  });
+</script>
+</body>
+</html>

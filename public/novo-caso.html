@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseScore — Novo Caso</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="loading-overlay hidden" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Analisando o caso...</div>
+  <div class="loading-sub" id="loading-step">Consultando JEV + IA jurídica</div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Case<span>Score</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="/dashboard"><span class="icon">&#x229E;</span><span>Dashboard</span></a>
+      <a class="nav-item active" href="/novo-caso"><span class="icon">&#xFF0B;</span><span>Novo Caso</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="name" id="user-name">&#8212;</div>
+        <div class="email" id="user-email">&#8212;</div>
+      </div>
+      <button class="btn-logout" onclick="logout()"><span>&#x1F6AA;</span><span>Sair</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="header">
+      <h2>Novo Caso</h2>
+    </div>
+    <div class="content">
+      <div class="new-case-grid">
+        <!-- Form -->
+        <div class="card">
+          <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">Relato do caso</h3>
+          <div class="form-group">
+            <label>Nome do cliente (opcional)</label>
+            <input type="text" id="cliente" placeholder="Ex: João Silva">
+          </div>
+          <div class="form-group">
+            <label>Parte contrária (opcional)</label>
+            <input type="text" id="parte_contraria" placeholder="Ex: Empresa XYZ Ltda.">
+          </div>
+          <div class="form-group">
+            <label>Descrição do caso <span style="color:#dc2626">*</span></label>
+            <textarea id="descricao" rows="10" placeholder="Descreva os fatos do caso com o máximo de detalhes possível: o que aconteceu, quando, quais documentos existem, o que o cliente quer, qual foi o dano sofrido..."></textarea>
+            <div style="font-size:12px;color:#94a3b8;margin-top:4px" id="char-count">0 caracteres (mínimo 30)</div>
+          </div>
+          <div style="display:flex;gap:12px">
+            <a href="/dashboard" class="btn btn-outline" style="width:auto">Cancelar</a>
+            <button class="btn btn-primary" onclick="analisar()" id="btn-analisar" style="flex:1">&#x1F50D; Analisar Caso</button>
+          </div>
+          <div class="error-msg" id="erro"></div>
+        </div>
+
+        <!-- Tips -->
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">&#x1F4A1; Para melhor análise, inclua:</h4>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+              <li style="font-size:13px;color:#475569;display:flex;gap:8px"><span>&#x2713;</span> O que aconteceu e quando</li>
+              <li style="font-size:13px;color:#475569;display:flex;gap:8px"><span>&#x2713;</span> Qual a relação entre as partes (empregado, consumidor, sócio...)</li>
+              <li style="font-size:13px;color:#475569;display:flex;gap:8px"><span>&#x2713;</span> Quais documentos existem (contrato, recibos, mensagens...)</li>
+              <li style="font-size:13px;color:#475569;display:flex;gap:8px"><span>&#x2713;</span> O que o cliente quer obter com o processo</li>
+              <li style="font-size:13px;color:#475569;display:flex;gap:8px"><span>&#x2713;</span> Qual foi o dano sofrido (financeiro, moral...)</li>
+              <li style="font-size:13px;color:#475569;display:flex;gap:8px"><span>&#x2713;</span> Há testemunhas ou outros envolvidos?</li>
+            </ul>
+          </div>
+          <div class="card" style="background:#f0fdf4;border-color:#bbf7d0">
+            <div style="font-size:13px;color:#065f46;font-weight:500;margin-bottom:8px">&#x26A1; Como funciona</div>
+            <p style="font-size:13px;color:#166534;line-height:1.6">A análise usa <strong>JEV</strong> para classificar área, probabilidade e urgência — e <strong>IA jurídica</strong> para gerar o parecer completo com pontos fortes, riscos e base legal. Em cerca de 15 segundos.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('cs_token');
+  if (!token) location.href = '/';
+
+  const user = JSON.parse(localStorage.getItem('cs_user') || '{}');
+  document.getElementById('user-name').textContent = user.nome || '—';
+  document.getElementById('user-email').textContent = user.email || '—';
+
+  document.getElementById('descricao').addEventListener('input', e => {
+    const n = e.target.value.length;
+    const el = document.getElementById('char-count');
+    el.textContent = `${n} caracteres${n < 30 ? ' (mínimo 30)' : ''}`;
+    el.style.color = n >= 30 ? '#059669' : '#94a3b8';
+  });
+
+  async function analisar() {
+    const descricao = document.getElementById('descricao').value.trim();
+    const erro = document.getElementById('erro');
+    erro.textContent = '';
+
+    if (descricao.length < 30) {
+      erro.textContent = 'Descreva o caso com pelo menos 30 caracteres.';
+      return;
+    }
+
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('btn-analisar').disabled = true;
+
+    const steps = ['Classificando área e probabilidade...', 'Gerando análise jurídica completa...', 'Identificando pontos fortes e riscos...', 'Finalizando parecer...'];
+    let i = 0;
+    const stepInterval = setInterval(() => {
+      document.getElementById('loading-step').textContent = steps[Math.min(i++, steps.length - 1)];
+    }, 4000);
+
+    try {
+      const res = await fetch('/api/cases/analisar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          cliente: document.getElementById('cliente').value.trim() || null,
+          parte_contraria: document.getElementById('parte_contraria').value.trim() || null,
+          descricao
+        })
+      });
+      const data = await res.json();
+      clearInterval(stepInterval);
+      if (!res.ok) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('btn-analisar').disabled = false;
+        erro.textContent = data.erro;
+        return;
+      }
+      location.href = `/caso/${data.id}`;
+    } catch {
+      clearInterval(stepInterval);
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('btn-analisar').disabled = false;
+      erro.textContent = 'Erro de conexão. Tente novamente.';
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('cs_token');
+    localStorage.removeItem('cs_user');
+    location.href = '/';
+  }
+</script>
+
+<nav class="mobile-nav">
+  <a href="/dashboard" class="mn-item" id="mn-dash">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Dashboard</span>
+  </a>
+  <a href="/novo-caso" class="mn-item mn-cta active" id="mn-novo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Novo Caso</span>
+  </a>
+</nav>
+</body>
+</html>

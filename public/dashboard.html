@@ -1,0 +1,208 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseScore — Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Case<span>Score</span></div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" href="/dashboard"><span class="icon">&#x229E;</span><span>Dashboard</span></a>
+      <a class="nav-item" href="/novo-caso"><span class="icon">&#xFF0B;</span><span>Novo Caso</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="name" id="user-name">&#8212;</div>
+        <div class="email" id="user-email">&#8212;</div>
+      </div>
+      <button class="btn-logout" onclick="logout()"><span>&#x1F6AA;</span><span>Sair</span></button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="header">
+      <h2>Dashboard</h2>
+      <a class="btn btn-primary" href="/novo-caso" style="width:auto">&#xFF0B; Novo Caso</a>
+    </div>
+
+    <div class="content">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="value" id="stat-total">0</div>
+          <div class="label">Total de casos</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" style="color:#059669" id="stat-aceitar">0</div>
+          <div class="label">Recomendados aceitar</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" style="color:#dc2626" id="stat-recusar">0</div>
+          <div class="label">Recomendados recusar</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" id="stat-media">&#8212;</div>
+          <div class="label">Probabilidade média</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <h3 style="font-size:16px;font-weight:600">Casos Analisados</h3>
+          <input type="text" id="search" placeholder="Buscar por cliente..." style="width:220px;padding:8px 12px;font-size:13px">
+        </div>
+        <!-- Desktop: tabela -->
+        <div class="cases-table-wrap">
+          <table id="cases-table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Área</th>
+                <th>Probabilidade</th>
+                <th>Complexidade</th>
+                <th>Urgência</th>
+                <th>Recomendação</th>
+                <th>Data</th>
+              </tr>
+            </thead>
+            <tbody id="cases-body"></tbody>
+          </table>
+        </div>
+        <!-- Mobile: cards -->
+        <div class="case-cards-mobile" id="cases-cards"></div>
+        <!-- Empty state -->
+        <div class="empty-state" id="empty" style="display:none">
+          <div class="icon">&#x1F4C1;</div>
+          <h3>Nenhum caso ainda</h3>
+          <p>Clique em "Novo Caso" para analisar o primeiro caso do escritório.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('cs_token');
+  if (!token) location.href = '/';
+
+  const user = JSON.parse(localStorage.getItem('cs_user') || '{}');
+  document.getElementById('user-name').textContent = user.nome || '—';
+  document.getElementById('user-email').textContent = user.email || '—';
+
+  const AREAS = { trabalhista:'Trabalhista', consumidor:'Consumidor', civel:'Cível', criminal:'Criminal', tributario:'Tributário', familia:'Família', imobiliario:'Imobiliário' };
+  const RECS = { aceitar:'Aceitar', recusar:'Recusar', negociar_acordo:'Negociar', solicitar_documentos:'Pendente', indicar_especialista:'Indicar' };
+  const REC_BADGE = { aceitar:'badge-green', recusar:'badge-red', negociar_acordo:'badge-yellow', solicitar_documentos:'badge-blue', indicar_especialista:'badge-gray' };
+  const COMP = { baixa:'Baixa', media:'Média', alta:'Alta' };
+  const URG = { normal:'Normal', urgente:'Urgente', critico:'Crítico' };
+  const URG_BADGE = { normal:'badge-gray', urgente:'badge-yellow', critico:'badge-red' };
+
+  let allCases = [];
+
+  async function loadCases() {
+    const res = await fetch('/api/cases', { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return logout();
+    allCases = await res.json();
+    renderCases(allCases);
+    updateStats(allCases);
+  }
+
+  function updateStats(cases) {
+    document.getElementById('stat-total').textContent = cases.length;
+    document.getElementById('stat-aceitar').textContent = cases.filter(c => c.recomendacao === 'aceitar').length;
+    document.getElementById('stat-recusar').textContent = cases.filter(c => c.recomendacao === 'recusar').length;
+    const probs = cases.filter(c => c.probabilidade).map(c => c.probabilidade);
+    document.getElementById('stat-media').textContent = probs.length ? Math.round(probs.reduce((a,b)=>a+b,0)/probs.length) + '%' : '—';
+  }
+
+  function renderCases(cases) {
+    const tbody = document.getElementById('cases-body');
+    const cards = document.getElementById('cases-cards');
+    const empty = document.getElementById('empty');
+    if (!cases.length) {
+      tbody.innerHTML = '';
+      cards.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    tbody.innerHTML = cases.map(c => `
+      <tr class="case-row" onclick="location.href='/caso/${c.id}'">
+        <td><strong>${c.cliente || 'Sem nome'}</strong>${c.parte_contraria ? `<br><small style="color:#64748b">vs. ${c.parte_contraria}</small>` : ''}</td>
+        <td><span class="badge badge-blue">${AREAS[c.area] || c.area || '—'}</span></td>
+        <td>
+          <div class="prob-bar">
+            <div class="bar-track"><div class="bar-fill ${c.probabilidade >= 60 ? 'high' : c.probabilidade >= 35 ? 'mid' : 'low'}" style="width:${c.probabilidade || 0}%"></div></div>
+            <span style="font-size:13px;font-weight:600;min-width:36px">${c.probabilidade ? c.probabilidade + '%' : '—'}</span>
+          </div>
+        </td>
+        <td>${COMP[c.complexidade] || '—'}</td>
+        <td><span class="badge ${URG_BADGE[c.urgencia] || 'badge-gray'}">${URG[c.urgencia] || '—'}</span></td>
+        <td><span class="badge ${REC_BADGE[c.recomendacao] || 'badge-gray'}">${RECS[c.recomendacao] || '—'}</span></td>
+        <td style="font-size:13px;color:#64748b">${new Date(c.criado_em).toLocaleDateString('pt-BR')}</td>
+      </tr>
+    `).join('');
+
+    const probColor = p => p >= 60 ? '#059669' : p >= 35 ? '#d97706' : '#dc2626';
+    cards.innerHTML = cases.map(c => `
+      <div class="case-card" onclick="location.href='/caso/${c.id}'">
+        <div class="cc-top">
+          <div>
+            <div class="cc-name">${c.cliente || 'Sem nome'}</div>
+            ${c.parte_contraria ? `<div class="cc-vs">vs. ${c.parte_contraria}</div>` : ''}
+          </div>
+          <span class="badge ${REC_BADGE[c.recomendacao] || 'badge-gray'}" style="white-space:nowrap">${RECS[c.recomendacao] || '—'}</span>
+        </div>
+        <div class="cc-badges">
+          <span class="badge badge-blue">${AREAS[c.area] || '—'}</span>
+          <span class="badge ${URG_BADGE[c.urgencia] || 'badge-gray'}">${URG[c.urgencia] || '—'}</span>
+          ${c.complexidade ? `<span class="badge badge-gray">${COMP[c.complexidade]}</span>` : ''}
+        </div>
+        <div class="cc-prob-row">
+          <div class="cc-bar"><div class="cc-bar-fill bar-fill ${c.probabilidade >= 60 ? 'high' : c.probabilidade >= 35 ? 'mid' : 'low'}" style="width:${c.probabilidade || 0}%"></div></div>
+          <span class="cc-prob-num" style="color:${probColor(c.probabilidade || 0)}">${c.probabilidade ? c.probabilidade + '%' : '—'}</span>
+        </div>
+        <div class="cc-footer">
+          <span class="cc-date">${new Date(c.criado_em).toLocaleDateString('pt-BR')}</span>
+          <span class="cc-arrow">&#x203A;</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('search').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    renderCases(allCases.filter(c =>
+      (c.cliente || '').toLowerCase().includes(q) ||
+      (c.parte_contraria || '').toLowerCase().includes(q)
+    ));
+  });
+
+  function logout() {
+    localStorage.removeItem('cs_token');
+    localStorage.removeItem('cs_user');
+    location.href = '/';
+  }
+
+  loadCases();
+</script>
+
+<nav class="mobile-nav">
+  <a href="/dashboard" class="mn-item active" id="mn-dash">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Dashboard</span>
+  </a>
+  <a href="/novo-caso" class="mn-item mn-cta" id="mn-novo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Novo Caso</span>
+  </a>
+</nav>
+</body>
+</html>
