@@ -47,7 +47,7 @@ O projeto usa dois LLMs com papéis distintos e complementares:
 
 - **Claude Haiku** (Anthropic via OpenRouter) — modelo de linguagem usado para geração de texto jurídico. Recebe o relato do caso + a classificação já feita pelo JEV e produz um parecer estruturado em markdown, como um advogado sênior escreveria.
 
-- **JEV — Judgment Engine for Verdicts** (Typesafe via OpenRouter) — modelo especializado em raciocínio estruturado. Diferente de um LLM tradicional que gera texto livre, o JEV responde perguntas tipadas: `choice` (escolhe entre opções), `score` (valor numérico 0–4) e `noul` (probabilidade 0–1). Cada resposta vem acompanhada de um `confidence` score. É um paradigma diferente de geração de texto — mais próximo de um sistema de decisão do que de um chat.
+- **JEV 1.14 — Judgment Engine for Verdicts** (Typesafe via OpenRouter) — modelo especializado em raciocínio estruturado, lançado em setembro de 2026. Diferente de um LLM tradicional que gera texto livre, o JEV responde perguntas tipadas: `choice` (escolhe entre opções predefinidas), `score` (valor numérico 0–4) e `noul` (probabilidade 0–1). Cada resposta vem acompanhada de um `confidence` score — o sistema usa esse score para sinalizar campos com baixa confiança ao advogado. É um paradigma diferente de geração de texto: mais próximo de um sistema de decisão do que de um chat.
 
 ### Orquestração multi-modelo
 Os dois modelos trabalham em pipeline sequencial: o JEV classifica primeiro (rápido, estruturado), e o Claude usa essa classificação como contexto para escrever o parecer (mais rico, fundamentado). Isso evita que o LLM precise tanto "inventar" a classificação quanto escrever o texto — cada modelo faz o que faz melhor.
@@ -184,7 +184,20 @@ ALLOWED_ORIGINS=    # Origem(ns) permitida(s) no CORS, separadas por vírgula
 PORT=4200           # Porta do servidor (padrão: 4200)
 ```
 
-> Obtenha sua chave em [openrouter.ai/keys](https://openrouter.ai/keys). Os modelos usados são `typesafe/jev-1.13` e `anthropic/claude-haiku-4-5`.
+> Obtenha sua chave em [openrouter.ai/keys](https://openrouter.ai/keys). Os modelos usados são `typesafe/jev-1.14` e `anthropic/claude-haiku-4-5`.
+
+---
+
+## Limitações e avisos importantes
+
+### Citações jurídicas geradas por IA
+A seção **Referências Legais para Pesquisar** do parecer traz temas e institutos jurídicos gerais, não citações verificadas. O modelo é instruído explicitamente a não inventar números de processos, súmulas ou datas de decisões — mas toda referência deve ser conferida em fonte oficial (Planalto, STJ, STF, TRT) antes de qualquer uso profissional. Um aviso com esse texto aparece ao final de cada parecer gerado.
+
+### Baixa confiança na classificação
+O JEV retorna um score de confiança para cada campo (área, complexidade, urgência, recomendação). Quando qualquer campo fica abaixo do limiar de 0,5, o sistema exibe um aviso explícito no parecer indicando quais campos devem ser revisados manualmente.
+
+### LGPD e dados dos clientes
+Os relatos de casos enviados ao sistema trafegam pela API do OpenRouter (infraestrutura de terceiro) para processamento pelos modelos de IA. **Não envie dados pessoais identificáveis dos clientes** (nome completo, CPF, endereço) na descrição do caso — descreva os fatos jurídicos sem identificar as partes. Para uso em produção em escritórios regulados, avalie a necessidade de DPA (Data Processing Agreement) com a OpenRouter e oriente os usuários sobre essa limitação antes do cadastro.
 
 ---
 

@@ -4,7 +4,7 @@ async function analisarCaso(descricao) {
   const { default: fetch } = await import('node-fetch');
 
   const body = {
-    model: 'typesafe/jev-1.13',
+    model: 'typesafe/jev-1.14',
     state: descricao,
     questions: {
       area: {

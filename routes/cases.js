@@ -56,8 +56,23 @@ router.post('/analisar', auth, async (req, res) => {
     // JEV — decisões estruturadas
     const jev = await analisarCaso(descricao.trim());
 
+    // Detectar campos com baixa confiança no JEV (limiar: 0.5)
+    const CONF_MIN = 0.5;
+    const c = jev.confiancas ?? {};
+    const camposBaixos = [
+      c.area         < CONF_MIN && 'área do direito',
+      c.complexidade < CONF_MIN && 'complexidade',
+      c.urgencia     < CONF_MIN && 'urgência',
+      c.recomendacao < CONF_MIN && 'recomendação',
+    ].filter(Boolean);
+
+    const avisoConfianca = camposBaixos.length > 0
+      ? `> ⚠️ **Baixa confiança na classificação automática** — os campos "${camposBaixos.join('", "')}" ficaram abaixo do limiar de confiança (${CONF_MIN}). Revise esses pontos manualmente antes de tomar qualquer decisão.\n\n`
+      : '';
+
     // Claude — análise escrita
-    const analise = await gerarAnalise(descricao.trim(), jev);
+    const analiseRaw = await gerarAnalise(descricao.trim(), jev);
+    const analise = avisoConfianca + analiseRaw;
 
     // Atualiza o caso com os resultados
     db.prepare(`
